@@ -46,10 +46,14 @@ export default function RetailerLiabilityTable({
   enableOtpGeneration = false,
   otpCollectorId = "",
   hideDetailsActions = false,
+  headingOverrides = {},
 }) {
-  const columns = visibleColumnKeys?.length
+  const columns = (visibleColumnKeys?.length
     ? getColumns().filter((column) => visibleColumnKeys.includes(column.key))
-    : getColumns();
+    : getColumns()).map((column) => ({
+      ...column,
+      heading: headingOverrides[column.key] || column.heading,
+    }));
   const [openDialog, setOpenDialog] = useState(false);
   const [selectedRetailer, setSelectedRetailer] = useState(null);
   const [projectionRetailer, setProjectionRetailer] = useState(null);

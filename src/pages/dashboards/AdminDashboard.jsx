@@ -421,7 +421,12 @@ export default function AdminDashboard({ userType, id, showHeaderActions = true 
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="py-2">
             <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8">
-              {summaryCards.map(({ key, label, color }) => (
+              {(userType === 20
+                ? summaryCards.filter(({ key }) =>
+                    ["totalCurrentAmount", "totalProjectionAmount", "totalProjectionAmountBeforeXMinutes"].includes(key)
+                  )
+                : summaryCards
+              ).map(({ key, label, color }) => (
                 <div key={key} className="metric-tile" style={{ "--tile-color": color }}>
                   <dt className="metric-tile-label truncate">{label}</dt>
                   <dd className="metric-tile-value">
@@ -433,6 +438,18 @@ export default function AdminDashboard({ userType, id, showHeaderActions = true 
           </div>
           <RetailerLiabilityTable
             data={filteredLiabilities}
+            visibleColumnKeys={
+              userType === 20
+                ? [
+                    "UserName",
+                    "CurrentAmount",
+                    "ProjectionAmount",
+                    "ProjectionAmountBeforeXMinutes",
+                    "DistributorCity",
+                  ]
+                : null
+            }
+            headingOverrides={userType === 20 ? { ProjectionAmount: "Closing" } : {}}
             groupByCity={groupByCity}
             groupByMarketLocation={groupByMarketLocation}
             showProjectionSnapshotAction
