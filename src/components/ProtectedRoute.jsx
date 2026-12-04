@@ -11,6 +11,7 @@ const routesForRoles = {
     "/users/assign-retail",
     "/approvals/pending",
     "/dashboard/create",
+    "/dashboard/admin-live",
     "/dashboard/retailer-view",
     "/dashboard/accountent-view",
     "/dashboard/zone-manager-view",

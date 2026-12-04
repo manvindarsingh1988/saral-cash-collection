@@ -7,6 +7,7 @@ import RetailUserLayout from "./layouts/RetailUserLayout";
 import CollectorLayout from "./layouts/CollectorLayout";
 
 import AdminDashboard from "../pages/dashboards/AdminDashboard";
+import AdminLiveDashboard from "../pages/dashboards/AdminLiveDashboard";
 import RetailDashboard from "../pages/dashboards/RetailDashboard";
 import CollectorLedger from "../pages/collector/CollectorLedger";
 import PendingApprovalsForCollector from "../pages/collector/PendingApprovalsForCollector";
@@ -43,7 +44,15 @@ export default function UserSpecificDashboard() {
     return (
       <Routes>
         <Route element={<AdminLayout />}>
-          <Route index element={<Navigate to="liabilities/retailer" replace />} />
+          <Route
+            index
+            element={
+              <Navigate
+                to={UserType === "Admin" ? "/dashboard/admin-live" : "/liabilities/retailer"}
+                replace
+              />
+            }
+          />
 
           <Route
             path="liabilities/retailer"
@@ -79,6 +88,10 @@ export default function UserSpecificDashboard() {
             path="dashboard/create"
             element={<CreateDashboard userType={resolvedUserType} id={Id} />}
           />
+
+          {UserType === "Admin" && (
+            <Route path="dashboard/admin-live" element={<AdminLiveDashboard userType={resolvedUserType} id={Id} />} />
+          )}
 
           {UserType === "Admin" && (
             <Route path="dashboard/retailer-view" element={<RetailerView />} />

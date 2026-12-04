@@ -57,6 +57,11 @@ export const menuConfig = [
     title: "Dashboard",
     children: [
       {
+        to: "dashboard/admin-live",
+        label: "Admin Live Dashboard",
+        allow: ["Admin"],
+      },
+      {
         to: "dashboard/create",
         label: "Create Dashboard",
         allow: ["Admin", "MasterCashier", "Cashier"],
