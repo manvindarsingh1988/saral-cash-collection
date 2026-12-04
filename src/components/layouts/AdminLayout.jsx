@@ -71,7 +71,7 @@ export default function AdminLayout() {
       </nav>
 
       <div className="app-content">
-        {activeMenu && (
+        {activeMenu && location.pathname !== "/dashboard/admin-live" && (
           <div className="mx-auto mt-4 w-full max-w-8xl px-4 sm:px-6 lg:px-8">
             <div className="page-heading flex w-full flex-col gap-4 rounded-2xl px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:px-6">
               <div>
