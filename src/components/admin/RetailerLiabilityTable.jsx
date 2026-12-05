@@ -23,6 +23,7 @@ function getColumns() {
     { heading: "Projection Without Current Sale", key: "ProjectionAmountWithoutCurrentSale", width: "180px" },
     { heading: "Pending Amount(Collector)", key: "RetailerInitiatedAmount", width: "180px" },
     { heading: "Pending Amount(Accountent)", key: "CollectorInitiatedAmount", width: "190px" },
+    { heading: "Counter Location", key: "CounterLocation", width: "180px" },
     { heading: "Distributor City", key: "DistributorCity", width: "170px" },
     { heading: "Market Location", key: "Remark", width: "190px" },
     { heading: "Action", key: "Action", width: "148px", isAction: true },

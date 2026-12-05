@@ -96,7 +96,7 @@ export default function RetailerLiabilitiesForCollector({ collectorUserId }) {
           </div>
           <RetailerLiabilityTable
             data={liabilities}
-            visibleColumnKeys={["UserName", "ProjectionAmount", "DistributorCity", "Remark"]}
+            visibleColumnKeys={["UserName", "ProjectionAmount", "CounterLocation", "DistributorCity", "Remark"]}
             enableHistoryOnName={false}
             hideDetailsActions
             groupByCity={groupByCity}

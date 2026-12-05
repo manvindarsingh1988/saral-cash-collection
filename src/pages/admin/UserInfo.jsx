@@ -47,6 +47,12 @@ export default function UserInfo() {
   const [selectedProjectionSnapshotMinutes, setSelectedProjectionSnapshotMinutes] = useState(null);
   const [marketLocationUser, setMarketLocationUser] = useState(null);
 
+  const canUpdateOpeningBalance =
+    currentUser?.UserType === "Admin" &&
+    (currentUser?.UserName === "sgbdu@53f6" ||
+      currentUser?.UserId === "sgbdu@53f6" ||
+      currentUser?.Id === "sgbdu@53f6");
+
   const [filters, setFilters] = useState({
     id: "",
     username: "",
@@ -534,7 +540,7 @@ export default function UserInfo() {
                       <td className="px-4 py-3" style={inactiveCellStyle}>
                         {user.Active ? (
                           <div className="flex flex-col gap-1">
-                            {currentUser?.UserType === "Admin" && (
+                            {canUpdateOpeningBalance && (
                               <button
                                 className="text-left text-xs text-indigo-600 underline"
                                 onClick={() => handleOpeningBalance(user.Id)}

@@ -163,6 +163,7 @@ export default function AdminDashboard({ userType, id, showHeaderActions = true 
         "Projection Without Current Sale": item.ProjectionAmountWithoutCurrentSale ?? 0,
         "Pending Amount(Collector)": item.RetailerInitiatedAmount ?? 0,
         "Pending Amount(Accountent)": item.CollectorInitiatedAmount ?? 0,
+        "Counter Location": item.CounterLocation ?? "",
         "Linked Collector": item.LinkedCollector ?? "",
         "Linked Accountent": item.LinkedMasterCashier ?? "",
       }));
@@ -181,6 +182,7 @@ export default function AdminDashboard({ userType, id, showHeaderActions = true 
         "Projection Without Current Sale": "",
         "Pending Amount(Collector)": "",
         "Pending Amount(Accountent)": "",
+        "Counter Location": "",
         "Linked Collector": "",
         "Linked Accountent": "",
       });
@@ -445,6 +447,7 @@ export default function AdminDashboard({ userType, id, showHeaderActions = true 
                     "CurrentAmount",
                     "ProjectionAmount",
                     "ProjectionAmountBeforeXMinutes",
+                    "CounterLocation",
                     "DistributorCity",
                   ]
                 : null
