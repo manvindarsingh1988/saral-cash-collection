@@ -7,7 +7,8 @@ import useDocumentTitle from "../../hooks/useDocumentTitle";
 const SLIDES = [
   { id: "collector", eyebrow: "Collection network", title: "Collectors", subtitle: "Collector performance", icon: Users, color: "#38bdf8", keys: ["UserName", "CollectorName", "Collector", "Name"] },
   { id: "retailer", eyebrow: "Retail network", title: "Retailers", subtitle: "Closing balance by retailer", icon: Building2, color: "#a78bfa", keys: ["UserName", "RetailerName", "Name"] },
-  { id: "zone-manager", eyebrow: "Leadership view", title: "Zone managers", subtitle: "Grouped balance by zone manager", icon: Activity, color: "#fbbf24", keys: ["ZoneManagerName", "ZoneManager", "ZoneManagerUser", "ZMName"] },
+  { id: "retailer-hold", eyebrow: "Retail network", title: "Retailer hold amount", subtitle: "Held amount by retailer", icon: Building2, color: "#c084fc", keys: ["UserName", "RetailerName", "Name"] },
+  { id: "zone-manager", eyebrow: "Leadership view", title: "Zone managers", subtitle: "Grouped balance by zone manager", icon: Activity, color: "#fbbf24", keys: ["ZoneManagerName", "ZoneManager", "ZoneManagerUser", "ZMName"], groupKeys: ["ZoneManagerId", "ZoneManagerName", "ZoneManager", "ZoneManagerUser", "ZMName"] },
   { id: "city", eyebrow: "Geography view", title: "Cities", subtitle: "Grouped balance by distributor city", icon: MapPin, color: "#34d399", keys: ["DistributorCity", "City", "DistributorCityName"] },
 ];
 
@@ -17,18 +18,28 @@ const valueOf = (row, keys) => {
 };
 
 const amountOf = (row, mode, slideId) => {
+  if (slideId === "retailer-hold") return Number(row?.ProjectionAmountBeforeXMinutes) || 0;
   if (mode === "current") return Number(row?.CurrentAmount) || 0;
-  return Number(row?.[slideId === "collector" ? "ProjectionAmount" : "ClosingAmount"]) || 0;
+  // The admin/zone-manager dashboard labels ProjectionAmount as "Closing
+  // Amount". Use the same field here so both dashboards reconcile.
+  const amountKey = slideId === "collector" || slideId === "zone-manager"
+    ? "ProjectionAmount"
+    : "ClosingAmount";
+  return Number(row?.[amountKey]) || 0;
 };
 
 const groupRows = (rows, slide, mode) => {
   const grouped = new Map();
   rows.forEach((row) => {
     const name = valueOf(row, slide.keys);
-    grouped.set(name, (grouped.get(name) || 0) + amountOf(row, mode, slide.id));
+    const groupKey = slide.groupKeys ? getId(row, slide.groupKeys) || name : name;
+    const existing = grouped.get(groupKey);
+    grouped.set(groupKey, {
+      name: existing?.name || name,
+      amount: (existing?.amount || 0) + amountOf(row, mode, slide.id),
+    });
   });
-  return [...grouped.entries()]
-    .map(([name, amount]) => ({ name, amount }))
+  return [...grouped.values()]
     .sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name));
 };
 
@@ -77,20 +88,26 @@ export default function AdminLiveDashboard({ userType, id }) {
           ])
         );
 
-        data = mappingRows
-          .map((mapping) => {
+        // The all-ZM mapping endpoint can contain duplicate rows. Remove only
+        // duplicate (zone manager, retailer) pairs: the same retailer may be
+        // present under more than one zone manager, and each selected ZM view
+        // must include the rows returned for that ZM by the procedure.
+        const mappedRetailers = new Map();
+        mappingRows.forEach((mapping) => {
             const retailerId = getId(mapping, ["RetailerUserId", "RetailerId", "UserId"]);
+            const zoneManagerId = getId(mapping, ["CollectorUserId", "ZoneManagerId"]);
             const liability = liabilitiesByRetailerId.get(retailerId);
-            if (!liability) return null;
-            return {
+            const mappingKey = `${zoneManagerId}:${retailerId}`;
+            if (!liability || !retailerId || mappedRetailers.has(mappingKey)) return;
+            mappedRetailers.set(mappingKey, {
               ...liability,
               ZoneManagerId: mapping.CollectorUserId,
               ZoneManagerName: mapping.CollectorUserName,
               RetailerUserId: retailerId,
               RetailerUserName: mapping.RetailerUserName,
-            };
-          })
-          .filter(Boolean);
+            });
+        });
+        data = [...mappedRetailers.values()];
       } else {
         data = await apiBase.getLiabilityAmountOfAllRetailers(id, userType);
       }
@@ -125,7 +142,9 @@ export default function AdminLiveDashboard({ userType, id }) {
   const items = useMemo(() => groupRows(rows, activeSlide, mode), [rows, activeSlide, mode]);
   const total = useMemo(() => items.reduce((sum, item) => sum + item.amount, 0), [items]);
   const maxAmount = items[0]?.amount || 1;
-  const metricLabel = activeSlide.id === "collector"
+  const metricLabel = activeSlide.id === "retailer-hold"
+    ? "Hold amount"
+    : activeSlide.id === "collector"
     ? (mode === "current" ? "Today collection amount" : "Closing amount")
     : (mode === "current" ? "Current sale" : "Closing balance");
 
@@ -136,15 +155,17 @@ export default function AdminLiveDashboard({ userType, id }) {
           <span>Admin Live Dashboard</span>
           <strong>{activeSlide.title}</strong>
         </div>
-        <div className="admin-live-mode" role="group" aria-label="Dashboard metric">
-          <span className="admin-live-mode-label">Show</span>
-          <button type="button" className={mode === "closing" ? "is-selected" : ""} onClick={() => setMode("closing")}>
-            {activeSlide.id === "collector" ? "Closing amount" : "Closing balance"}
-          </button>
-          <button type="button" className={mode === "current" ? "is-selected" : ""} onClick={() => setMode("current")}>
-            {activeSlide.id === "collector" ? "Today collection amount" : "Current sale"}
-          </button>
-        </div>
+        {activeSlide.id !== "retailer-hold" && (
+          <div className="admin-live-mode" role="group" aria-label="Dashboard metric">
+            <span className="admin-live-mode-label">Show</span>
+            <button type="button" className={mode === "closing" ? "is-selected" : ""} onClick={() => setMode("closing")}>
+              {activeSlide.id === "collector" ? "Closing amount" : "Closing balance"}
+            </button>
+            <button type="button" className={mode === "current" ? "is-selected" : ""} onClick={() => setMode("current")}>
+              {activeSlide.id === "collector" ? "Today collection amount" : "Current sale"}
+            </button>
+          </div>
+        )}
         <label className="admin-live-time"><Clock3 size={16} /><span>Slide time</span><input type="number" min="5" max="300" value={slideSeconds} onChange={(event) => setSlideSeconds(Math.min(300, Math.max(5, Number(event.target.value) || 5)))} /><span>sec</span></label>
         <button type="button" className="admin-live-refresh" onClick={loadLatest} disabled={loading || refreshing}><RefreshCw size={16} className={loading || refreshing ? "spin" : ""} /> Refresh now</button>
         <div className="admin-live-slide-nav" aria-label="Dashboard slides">

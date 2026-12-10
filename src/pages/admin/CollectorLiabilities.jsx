@@ -17,6 +17,7 @@ const columns = [
   { key: "CurrentAmount", label: "Today Collection Amount", width: "170px" },
   { key: "ReceivedAmount", label: "Today Handover Amount", width: "170px" },
   { key: "ProjectionAmount", label: "Closing Amount", width: "150px" },  
+  { key: "ProjectionAmountWithoutCurrentSale", label: "Retailer Current Sales", width: "180px" },
   { key: "PendingApprovalAmount", label: "Pending Approval Amount(Office)", width: "210px" },
   { key: "RejectedAmount", label: "CDM/Bank Stuck Amount", width: "170px" },
   { key: "LaibilityAmount", label: "Liability (Rs)", width: "150px" },
@@ -69,6 +70,7 @@ export default function CollectorLiabilities({ userType, id }) {
     LaibilityAmount: "",
     PendingApprovalAmount: "",
     ProjectionAmount: "",
+    ProjectionAmountWithoutCurrentSale: "",
     CurrentAmount: "",
     ReceivedAmount: "",
     RejectedAmount: "",
@@ -147,6 +149,7 @@ export default function CollectorLiabilities({ userType, id }) {
         "Today Collection Amount": item.CurrentAmount ?? 0,
         "Today Handover Amount": item.ReceivedAmount ?? 0,
         "Closing Amount": item.ProjectionAmount ?? 0,
+        "Retailer Current Sales": item.ProjectionAmountWithoutCurrentSale ?? 0,
         "Pending Approval Amount(Office)": item.PendingApprovalAmount ?? 0,
         "CDM/Bank Stuck Amount": item.RejectedAmount ?? 0,
         "Liability Amount": item.LaibilityAmount ?? 0,
@@ -162,6 +165,7 @@ export default function CollectorLiabilities({ userType, id }) {
         "Today Collection Amount": "",
         "Today Handover Amount": "",
         "Closing Amount": "",
+        "Retailer Current Sales": "",
         "Pending Approval Amount(Office)": "",
         "CDM/Bank Stuck Amount": "",
         "Liability Amount": "",
@@ -175,6 +179,7 @@ export default function CollectorLiabilities({ userType, id }) {
         "Today Collection Amount",
         "Today Handover Amount",
         "Closing Amount",
+        "Retailer Current Sales",
         "Pending Approval Amount(Office)",
         "CDM/Bank Stuck Amount",
         "Liability Amount",
@@ -471,6 +476,9 @@ export default function CollectorLiabilities({ userType, id }) {
                       <td className="px-4 py-2">
                         <TruncatedCell>{currencyText(item.ProjectionAmount)}</TruncatedCell>
                       </td>                      
+                      <td className="px-4 py-2">
+                        <TruncatedCell>{currencyText(item.ProjectionAmountWithoutCurrentSale)}</TruncatedCell>
+                      </td>
                       <td className="px-4 py-2">
                         <Tooltip content={currencyText(item.PendingApprovalAmount)} className="block w-full">
                           <TruncatedCell>{currencyText(item.PendingApprovalAmount)}</TruncatedCell>
