@@ -106,6 +106,15 @@ export const apiBase = {
     ).json();
   },
 
+  updateMasterCashierName: async (userId, firstName, middleName, lastName) =>
+    await (
+      await authorizedFetch(`${API_URL}/UpdateMasterCashierName`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, firstName, middleName, lastName }),
+      })
+    ).json(),
+
   getCurrentUser: () => {
     if (!currentUser) {
       const stored = sessionStorage.getItem("currentUser");

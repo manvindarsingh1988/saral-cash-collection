@@ -10,6 +10,7 @@ import TruncatedCell from "../../components/TruncatedCell";
 import useDocumentTitle from "../../hooks/useDocumentTitle";
 import { apiBase } from "../../lib/apiBase";
 import { sortTableRows } from "../../lib/tableSort";
+import { MoreVertical } from "lucide-react";
 
 const columns = [
   { key: "Id", label: "ID", width: "110px", filter: "id", type: "text" },
@@ -25,7 +26,6 @@ const columns = [
   { key: "IsLedgerOtpEnabled", label: "Ledger OTP", width: "110px" },
   { key: "Actions", label: "Actions", width: "120px" },
   { key: "MarketLocations", label: "Market Locations", width: "150px" },
-  { key: "Password", label: "Password", width: "120px" },
   { key: "Remark", label: "Remark", width: "160px", filter: "remark", type: "text" },
   { key: "IsUserLinked", label: "Is User Linked", width: "240px", filter: "isUserLinked", type: "text" },
 ];
@@ -46,6 +46,11 @@ export default function UserInfo() {
   const [pendingModalType, setPendingModalType] = useState(null);
   const [selectedProjectionSnapshotMinutes, setSelectedProjectionSnapshotMinutes] = useState(null);
   const [marketLocationUser, setMarketLocationUser] = useState(null);
+  const [nameEditorUser, setNameEditorUser] = useState(null);
+  const [nameEditorValues, setNameEditorValues] = useState({ firstName: "", middleName: "", lastName: "" });
+  const [nameEditorError, setNameEditorError] = useState("");
+  const [savingName, setSavingName] = useState(false);
+  const [openActionMenuUserId, setOpenActionMenuUserId] = useState(null);
 
   const canUpdateOpeningBalance =
     currentUser?.UserType === "Admin" &&
@@ -81,8 +86,7 @@ export default function UserInfo() {
     () =>
       columns.filter(
         (column) =>
-          (column.key === "Password" && currentUser?.UserType === "Admin") ||
-          column.key !== "Password"
+      column.key !== "Password"
       ),
     [currentUser?.UserType]
   );
@@ -136,6 +140,39 @@ export default function UserInfo() {
   const handleIdClick = (userId) => {
     setSelectedUserId(userId);
     setPendingModalType("main");
+  };
+
+  const handleMasterCashierNameEdit = (user) => {
+    setNameEditorUser(user);
+    setNameEditorValues({ firstName: "", middleName: "", lastName: "" });
+    setNameEditorError("");
+  };
+
+  const saveMasterCashierName = async (event) => {
+    event.preventDefault();
+    if (!nameEditorValues.firstName.trim() || !nameEditorValues.middleName.trim() || !nameEditorValues.lastName.trim()) {
+      setNameEditorError("First name, middle name, and last name are required.");
+      return;
+    }
+
+    setSavingName(true);
+    setNameEditorError("");
+    try {
+      const result = await apiBase.updateMasterCashierName(
+        nameEditorUser.Id,
+        nameEditorValues.firstName,
+        nameEditorValues.middleName,
+        nameEditorValues.lastName
+      );
+      if (!result?.Response) throw new Error("Unable to update the MasterCashier name.");
+
+      await fetchUserInfos();
+      setNameEditorUser(null);
+    } catch (error) {
+      setNameEditorError(error.message || "Unable to update the MasterCashier name.");
+    } finally {
+      setSavingName(false);
+    }
   };
 
   const handleOpeningBalance = (userId) => {
@@ -476,14 +513,9 @@ export default function UserInfo() {
                     <tr key={user.Id}>
                       <td className="px-4 py-3" style={inactiveCellStyle}>
                         <Tooltip content={String(user.Id)} className="block w-full">
-                          <button
-                            className={`w-full text-left font-medium ${
-                              user.Active ? "text-blue-600" : "text-slate-500"
-                            }`}
-                            onClick={() => handleIdClick(user.Id)}
-                          >
+                          <div className={`w-full text-left font-medium ${user.Active ? "text-slate-700" : "text-slate-500"}`}>
                             <TruncatedCell>{user.Id}</TruncatedCell>
-                          </button>
+                          </div>
                         </Tooltip>
                       </td>
                       <td className="px-4 py-3" style={inactiveCellStyle}>
@@ -538,66 +570,60 @@ export default function UserInfo() {
                         ) : null}
                       </td>
                       <td className="px-4 py-3" style={inactiveCellStyle}>
-                        {user.Active ? (
-                          <div className="flex flex-col gap-1">
-                            {canUpdateOpeningBalance && (
-                              <button
-                                className="text-left text-xs text-indigo-600 underline"
-                                onClick={() => handleOpeningBalance(user.Id)}
-                              >
-                                Edit Closing Balance
-                              </button>
-                            )}
-                            <button
-                              className="text-left text-xs text-indigo-600 underline"
-                              onClick={() => handleAddRemark(user.Id)}
-                            >
-                              Add Remark
-                            </button>
-                            <button
-                              className="text-left text-xs text-indigo-600 underline"
-                              onClick={() =>
-                                handleProjectionSnapshotMinutes(
-                                  user.Id,
-                                  user.ProjectionSnapshotMinutes
-                                )
-                              }
-                            >
-                              Set Minutes
-                            </button>
-                          </div>
-                        ) : null}
+                        <div className="relative flex justify-center">
+                          <button
+                            type="button"
+                            aria-label={`Actions for ${user.Id}`}
+                            className="rounded-full p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+                            onClick={() => setOpenActionMenuUserId((id) => id === user.Id ? null : user.Id)}
+                          >
+                            <MoreVertical className="h-5 w-5" />
+                          </button>
+                          {openActionMenuUserId === user.Id && (
+                            <div className="absolute right-0 top-8 z-30 min-w-48 rounded-lg border border-slate-200 bg-white py-1 text-left shadow-lg">
+                              {user.Active && canUpdateOpeningBalance && (
+                                <button className="block w-full px-3 py-2 text-xs text-slate-700 hover:bg-slate-100" onClick={() => { setOpenActionMenuUserId(null); handleOpeningBalance(user.Id); }}>
+                                  Edit Closing Balance
+                                </button>
+                              )}
+                              {user.Active && (
+                                <>
+                                  <button className="block w-full px-3 py-2 text-xs text-slate-700 hover:bg-slate-100" onClick={() => { setOpenActionMenuUserId(null); handleAddRemark(user.Id); }}>
+                                    Add Remark
+                                  </button>
+                                  <button className="block w-full px-3 py-2 text-xs text-slate-700 hover:bg-slate-100" onClick={() => { setOpenActionMenuUserId(null); handleProjectionSnapshotMinutes(user.Id, user.ProjectionSnapshotMinutes); }}>
+                                    Set Minutes
+                                  </button>
+                                  <button className="block w-full px-3 py-2 text-xs text-slate-700 hover:bg-slate-100" onClick={() => { setOpenActionMenuUserId(null); handleMarketLocationMapping(user); }}>
+                                    Map Market Location
+                                  </button>
+                                  <button className="block w-full px-3 py-2 text-xs text-slate-700 hover:bg-slate-100" onClick={() => { setOpenActionMenuUserId(null); handleIdClick(user.Id); }}>
+                                    View Linked Collectors
+                                  </button>
+                                </>
+                              )}
+                              {currentUser?.UserType === "Admin" && user.UserType === 14 && (
+                                <button className="block w-full px-3 py-2 text-xs text-slate-700 hover:bg-slate-100" onClick={() => { setOpenActionMenuUserId(null); handleMasterCashierNameEdit(user); }}>
+                                  Update Name
+                                </button>
+                              )}
+                              {currentUser?.UserType === "Admin" && (
+                                <button className="block w-full px-3 py-2 text-xs text-slate-700 hover:bg-slate-100" onClick={() => { setOpenActionMenuUserId(null); handleShowUserPassword(user.Id); }}>
+                                  Get Password
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       </td>
 
                       <td className="px-4 py-3" style={inactiveCellStyle}>
                         {user.Active ? (
-                          <div className="flex flex-col gap-1">
-                            <TruncatedCell>
-                              {user.Remark?.length
-                                ? user.Remark
-                                : "Not mapped"}
-                            </TruncatedCell>
-                            <button
-                              type="button"
-                              className="text-left text-xs font-semibold text-blue-600 underline"
-                              onClick={() => handleMarketLocationMapping(user)}
-                            >
-                              Map Market Loc
-                            </button>
-                          </div>
+                          <TruncatedCell>
+                            {user.Remark?.length ? user.Remark : "Not mapped"}
+                          </TruncatedCell>
                         ) : null}
                       </td>
-
-                      {currentUser?.UserType === "Admin" && (
-                        <td className="px-4 py-3" style={inactiveCellStyle}>
-                          <button
-                            className={user.Active ? "text-blue-600 underline" : "text-slate-500 underline"}
-                            onClick={() => handleShowUserPassword(user.Id)}
-                          >
-                            Get Password
-                          </button>
-                        </td>
-                      )}
 
                       <td className="px-4 py-3" style={inactiveCellStyle}>
                         <TruncatedCell>{user.Remark || "-"}</TruncatedCell>
@@ -662,6 +688,25 @@ export default function UserInfo() {
             handleProjectionSnapshotMinutesModalClose
           }
         />
+      )}
+
+      {nameEditorUser && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/40 px-4">
+          <form onSubmit={saveMasterCashierName} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-semibold text-slate-900">Update MasterCashier Name</h2>
+            <p className="mt-1 text-sm text-slate-500">{nameEditorUser.UserName}</p>
+            {nameEditorError && <div className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{nameEditorError}</div>}
+            <div className="mt-4 space-y-3">
+              <input required value={nameEditorValues.firstName} onChange={(e) => setNameEditorValues({ ...nameEditorValues, firstName: e.target.value })} placeholder="FirstName" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              <input required value={nameEditorValues.middleName} onChange={(e) => setNameEditorValues({ ...nameEditorValues, middleName: e.target.value })} placeholder="MiddleName" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              <input required value={nameEditorValues.lastName} onChange={(e) => setNameEditorValues({ ...nameEditorValues, lastName: e.target.value })} placeholder="LastName" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div className="mt-6 flex justify-end gap-3">
+              <button type="button" onClick={() => setNameEditorUser(null)} className="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">Cancel</button>
+              <button type="submit" disabled={savingName} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">{savingName ? "Saving..." : "Save"}</button>
+            </div>
+          </form>
+        </div>
       )}
     </div>
   );
